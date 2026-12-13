@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<title>Cleaning Monitor — T-Hub Senayan</title>
+<meta name="claude:search" content="Weekly cleaning checklist monitor for T-Hub Senayan / Toko Crypto. Track Lantai 1 & Storage and Lantai 2 cleaning tasks across 5 weeks, see completion percentage per area and per week, and mark items done. Looks like a facilities ops tracker with a progress board, not a generic card dashboard.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+  :root{
+    --bg:#F3F5F4; --surface:#FFFFFF; --ink:#13201C; --sub:#5B6B66;
+    --line:#D8E0DD; --accent:#1F6E5C; --accent-soft:#E4F0EC;
+    --warn:#B5731E; --warn-soft:#F6EADA;
+    color-scheme: light dark;
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      --bg:#101715; --surface:#17211E; --ink:#EAF2EF; --sub:#90A39D;
+      --line:#2A3835; --accent:#4FB896; --accent-soft:#193028;
+      --warn:#E0A24C; --warn-soft:#2E2414;
+    }
+  }
+  :root[data-theme="dark"]{
+    --bg:#101715; --surface:#17211E; --ink:#EAF2EF; --sub:#90A39D;
+    --line:#2A3835; --accent:#4FB896; --accent-soft:#193028;
+    --warn:#E0A24C; --warn-soft:#2E2414;
+  }
+  *{box-sizing:border-box;}
+  html,body{height:100%;}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family: ui-sans-serif, system-ui, "Segoe UI", Roboto, sans-serif;
+    padding-top: env(safe-area-inset-top,0px); padding-bottom: env(safe-area-inset-bottom,0px);
+  }
+  body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg);}
+  .wrap{max-width:760px;margin:0 auto;padding:28px 20px 60px;}
+  header{margin-bottom:22px;}
+  .eyebrow-row{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;}
+  h1{font-size:1.5rem;margin:4px 0 2px;font-weight:650;letter-spacing:-0.01em;}
+  .sub{color:var(--sub);font-size:.92rem;margin:0;}
+  .badge{
+    display:inline-flex;align-items:center;gap:6px;font-size:.78rem;
+    background:var(--accent-soft);color:var(--accent);padding:5px 10px;border-radius:7px;
+    border:1px solid var(--line);
+  }
+  .dot{width:7px;height:7px;border-radius:50%;background:var(--accent);}
+
+  .weektabs{display:flex;gap:6px;margin:20px 0 18px;flex-wrap:wrap;}
+  .weektabs button{
+    border:1px solid var(--line);background:var(--surface);color:var(--sub);
+    padding:8px 14px;border-radius:8px;font-size:.88rem;cursor:pointer;
+  }
+  .weektabs button.active{border-color:var(--accent);color:var(--accent);background:var(--accent-soft);font-weight:600;}
+
+  .area{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin-bottom:14px;}
+  .area h2{font-size:1.02rem;margin:0 0 2px;}
+  .area .meta{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;}
+  .pct{font-size:.85rem;color:var(--sub);}
+  .bar-track{height:6px;background:var(--line);border-radius:4px;overflow:hidden;margin-bottom:12px;}
+  .bar-fill{height:100%;background:var(--accent);border-radius:4px;transition:width .25s ease;}
+  ul.items{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:7px;}
+  ul.items li{display:flex;align-items:center;gap:10px;font-size:.92rem;padding:6px 0;border-bottom:1px solid var(--line);}
+  ul.items li:last-child{border-bottom:none;}
+  ul.items input{width:17px;height:17px;accent-color:var(--accent);cursor:pointer;}
+  ul.items label{flex:1;cursor:pointer;}
+  ul.items li.done label{color:var(--sub);text-decoration:line-through;}
+
+  .dash{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin-top:20px;}
+  .dash h2{font-size:1.02rem;margin:0 0 14px;}
+  .weekbars{display:flex;align-items:flex-end;gap:14px;height:120px;}
+  .weekbar{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:6px;height:100%;}
+  .colwrap{display:flex;gap:3px;align-items:flex-end;height:100%;flex:1;width:100%;justify-content:center;}
+  .col{width:14px;border-radius:3px 3px 0 0;background:var(--line);transition:height .25s ease;}
+  .col.l1{background:var(--accent);}
+  .col.l2{background:var(--warn);}
+  .weeklabel{font-size:.76rem;color:var(--sub);}
+  .legend{display:flex;gap:16px;margin-top:12px;font-size:.8rem;color:var(--sub);}
+  .legend span{display:inline-flex;align-items:center;gap:6px;}
+  .sw{width:9px;height:9px;border-radius:2px;}
+
+  .note{font-size:.8rem;color:var(--sub);margin-top:18px;line-height:1.5;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="eyebrow-row">
+      <div>
+        <h1>Cleaning Monitor</h1>
+        <p class="sub">T-Hub Senayan · Toko Crypto Patal Senayan</p>
+      </div>
+      <span class="badge"><span class="dot"></span>SETUP: Done otomatis</span>
+    </div>
+  </header>
+
+  <div class="weektabs" id="weektabs"></div>
+
+  <div id="areas"></div>
+
+  <div class="dash">
+    <h2>Progress mingguan</h2>
+    <div class="weekbars" id="weekbars"></div>
+    <div class="legend">
+      <span><span class="sw" style="background:var(--accent)"></span>Lantai 1 &amp; Storage</span>
+      <span><span class="sw" style="background:var(--warn)"></span>Lantai 2</span>
+    </div>
+  </div>
+
+  <p class="note">Tersimpan otomatis di browser ini. Daftar item masih contoh umum — kirim control chart aslinya kalau mau disesuaikan persis, atau edit langsung di kode kalau mau.</p>
+</div>
+
+<script>
+const WEEKS = ["Minggu 1","Minggu 2","Minggu 3","Minggu 4","Minggu 5"];
+const AREAS = [
+  { key:"l1", name:"Lantai 1 &amp; Storage", cls:"l1", items:[
+    "Sapu &amp; pel lantai","Lap kaca &amp; jendela","Bersihkan meja &amp; kursi",
+    "Bersihkan toilet","Buang sampah","Bersihkan rak storage","Lap pintu &amp; handle"
+  ]},
+  { key:"l2", name:"Lantai 2", cls:"l2", items:[
+    "Sapu &amp; pel lantai","Lap kaca &amp; jendela","Bersihkan meja &amp; kursi",
+    "Bersihkan toilet","Buang sampah","Lap pintu &amp; handle"
+  ]}
+];
+
+let state = {};
+try{
+  const raw = localStorage.getItem("cleaning-monitor-state");
+  if(raw) state = JSON.parse(raw);
+}catch(e){ state = {}; }
+
+let currentWeek = 0;
+
+function save(){
+  try{ localStorage.setItem("cleaning-monitor-state", JSON.stringify(state)); }catch(e){}
+}
+function isDone(areaKey, week, idx){
+  return !!(state[areaKey] && state[areaKey][week] && state[areaKey][week][idx]);
+}
+function toggle(areaKey, week, idx){
+  state[areaKey] = state[areaKey] || {};
+  state[areaKey][week] = state[areaKey][week] || {};
+  state[areaKey][week][idx] = !state[areaKey][week][idx];
+  save();
+  renderAreas();
+  renderWeekbars();
+}
+function pct(areaKey, week, total){
+  let c=0;
+  for(let i=0;i<total;i++) if(isDone(areaKey,week,i)) c++;
+  return total ? Math.round(c/total*100) : 0;
+}
+
+function renderTabs(){
+  const el = document.getElementById("weektabs");
+  el.innerHTML = "";
+  WEEKS.forEach((w,i)=>{
+    const b = document.createElement("button");
+    b.textContent = w;
+    if(i===currentWeek) b.className="active";
+    b.onclick = ()=>{ currentWeek=i; renderTabs(); renderAreas(); };
+    el.appendChild(b);
+  });
+}
+
+function renderAreas(){
+  const el = document.getElementById("areas");
+  el.innerHTML = "";
+  AREAS.forEach(area=>{
+    const p = pct(area.key, currentWeek, area.items.length);
+    const box = document.createElement("div");
+    box.className = "area";
+    box.innerHTML = `
+      <div class="meta"><h2>${area.name}</h2><span class="pct">${p}% selesai</span></div>
+      <div class="bar-track"><div class="bar-fill" style="width:${p}%"></div></div>
+      <ul class="items"></ul>
+    `;
+    const ul = box.querySelector("ul");
+    area.items.forEach((item,idx)=>{
+      const done = isDone(area.key, currentWeek, idx);
+      const li = document.createElement("li");
+      if(done) li.className="done";
+      const cid = `${area.key}-${currentWeek}-${idx}`;
+      li.innerHTML = `<input type="checkbox" id="${cid}" ${done?"checked":""}><label for="${cid}">${item}</label>`;
+      li.querySelector("input").onchange = ()=>toggle(area.key, currentWeek, idx);
+      ul.appendChild(li);
+    });
+    el.appendChild(box);
+  });
+}
+
+function renderWeekbars(){
+  const el = document.getElementById("weekbars");
+  el.innerHTML = "";
+  WEEKS.forEach((w,i)=>{
+    const p1 = pct("l1", i, AREAS[0].items.length);
+    const p2 = pct("l2", i, AREAS[1].items.length);
+    const wb = document.createElement("div");
+    wb.className = "weekbar";
+    wb.innerHTML = `
+      <div class="colwrap">
+        <div class="col l1" style="height:${Math.max(p1,2)}%"></div>
+        <div class="col l2" style="height:${Math.max(p2,2)}%"></div>
+      </div>
+      <div class="weeklabel">${w.replace("Minggu ","M")}</div>
+    `;
+    el.appendChild(wb);
+  });
+}
+
+renderTabs();
+renderAreas();
+renderWeekbars();
+</script>
+</body>
+</html>
